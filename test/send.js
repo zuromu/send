@@ -501,6 +501,61 @@ describe('send(file).pipe(res)', function () {
               .expect(200, done)
           })
       })
+
+      it('should respond with 200 when ETag containing a comma matched', function (done) {
+        var server = createServer({ etag: false, root: fixtures }, function (req, res) {
+          res.setHeader('ETag', '"s,1"')
+        })
+
+        request(server)
+          .get('/name.txt')
+          .set('If-Match', '"s,1"')
+          .expect(200, 'tobi', done)
+      })
+
+      it('should respond with 200 when ETag containing a comma matched in list', function (done) {
+        var server = createServer({ etag: false, root: fixtures }, function (req, res) {
+          res.setHeader('ETag', '"s,1"')
+        })
+
+        request(server)
+          .get('/name.txt')
+          .set('If-Match', '"x", "s,1", "y"')
+          .expect(200, 'tobi', done)
+      })
+
+      it('should respond with 200 when weak ETag containing a comma matched', function (done) {
+        var server = createServer({ etag: false, root: fixtures }, function (req, res) {
+          res.setHeader('ETag', 'W/"foo,bar"')
+        })
+
+        request(server)
+          .get('/name.txt')
+          .set('If-Match', 'W/"foo,bar"')
+          .expect(200, 'tobi', done)
+      })
+
+      it('should respond with 412 when only a comma-split fragment would match', function (done) {
+        var server = createServer({ etag: false, root: fixtures }, function (req, res) {
+          res.setHeader('ETag', '"s')
+        })
+
+        request(server)
+          .get('/name.txt')
+          .set('If-Match', '"s,1"')
+          .expect(412, done)
+      })
+
+      it('should treat backslash inside entity-tag as literal character', function (done) {
+        var server = createServer({ etag: false, root: fixtures }, function (req, res) {
+          res.setHeader('ETag', '"b"')
+        })
+
+        request(server)
+          .get('/name.txt')
+          .set('If-Match', '"a\\", "b"')
+          .expect(200, 'tobi', done)
+      })
     })
 
     describe('where "If-Modified-Since" is set', function () {
